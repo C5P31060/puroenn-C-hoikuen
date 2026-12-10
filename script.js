@@ -555,7 +555,7 @@ function countText(c){
 }
 
 const TITLES={S01:'ログイン',S02:'保護者ホーム',S03:'お迎え連絡',S04:'お迎え変更完了',S05:'欠席・遅刻連絡',S06:'連絡帳',
- S07:'代理人管理（保護者）',S08:'受付用QRコード',S09:'園側ホーム',S10:'お帰りタイムライン',S11:'園児詳細',S12:'代理人リスト・照合',
+ S07:'代理人管理（保護者）',S08:'受付用QRコード',S09:'園側ホーム',S10:'おむかえタイムライン',S11:'園児詳細',S12:'代理人リスト・照合',
  S13:'照合結果',S14:'引き渡し完了',S15:'職員用タイムライン',S16:'メモ入力',S17:'代理入力',S18:'園児・代理人情報管理',
  S19:'管理者ダッシュボード',S20:'園情報管理',S21:'お知らせ（保護者）',S22:'メニュー（保護者）',
  S23:'連絡帳（園側）',S24:'引き渡し保留・確認手順',S25:'引き渡し記録',S26:'園の切り替え（自治体）',
@@ -1147,7 +1147,7 @@ function phead(title,back){
 }
 
 function tabletShell(inner){
-  const staffMenu=[['S15','タイムライン','chat'],['S29','登園チェック','check'],['S10','お帰りタイムライン','clock']]
+  const staffMenu=[['S15','タイムライン','chat'],['S29','登園チェック','check'],['S10','おむかえタイムライン','clock']]
     .concat([['S23','連絡帳','book'],['S18','園児一覧','users'],['S17','代理入力','phone'],['S25','引き渡し記録','clip']]);
   const adminMenu=[['S19','ダッシュボード','board'],['S20','園情報管理','school'],['S26','園の画面を確認','clock']];
   const menu=state.role==='admin'?adminMenu:staffMenu;
@@ -1155,7 +1155,7 @@ function tabletShell(inner){
   const m0=me();
   const who=state.role==='admin'?['川崎市 保育課','自治体管理者','#8FC3E8']
         :[m0.name,m0.cls?m0.cls+' 担任':'事務スタッフ',m0.color];
-  const nav=[['S09','ホーム','home'],['S15','タイムライン','chat'],['FAB','投稿','pencil'],['S10','お帰り','clock'],['S18','メニュー','menu']];
+  const nav=[['S09','ホーム','home'],['S15','タイムライン','chat'],['FAB','投稿','pencil'],['S10','おむかえ','clock'],['S18','メニュー','menu']];
   const unread=myUnread();
   return `<div class="t-wrap">
     ${state.drawer?`<div class="scrim" onclick="act('drawer')"></div>`:''}
@@ -1748,7 +1748,7 @@ SCR.S09=()=>{
         yet=cs.filter(c=>c.st==='waiting').length;
   const myc=(state.me&&state.me.cls)||'',ib=cs.filter(c=>!myc||c.cls===myc),nYetIn=ib.filter(c=>!isIn(c)&&!isAbsent(c)).length;
   return thead('ホーム','home',md(now())+'（'+wd(now())+'）'+curSchool().name)+`<div class="tbody">
-    ${dzOn()?dzBar()+`<div style="margin:-6px 0 14px"><button class="btn" onclick="act('go','S10')">${ic('clock',18)}お帰りタイムラインで回答を見る</button></div>`:''}
+    ${dzOn()?dzBar()+`<div style="margin:-6px 0 14px"><button class="btn" onclick="act('go','S10')">${ic('clock',18)}おむかえタイムラインで回答を見る</button></div>`:''}
     ${canDz()?`<div style="display:flex;justify-content:flex-end;margin:-4px 0 12px"><button class="btn g" onclick="act('newsCompose')">${ic('mail',18)}保護者へのお知らせを送る</button></div>`:''}
     <div class="arrsec" style="margin-bottom:16px;background:#F3FAF5;border-color:#CDE8D6">
       <div class="hd" style="color:var(--ok-tx)">${ic('check',19)}登園 ${ib.filter(isIn).length}／${ib.length}名${myc?'（'+myc+'）':''}${nYetIn?`　<span style="color:var(--am-tx)">未登園 ${nYetIn}名</span>`:''}</div>
@@ -1758,21 +1758,21 @@ SCR.S09=()=>{
       <button class="btn g" onclick="act('dnewOpen')">連絡帳を開く</button></div>`:''}
     ${state.alerts.length?`<div class="alertbig" style="display:block">
       <div class="big" style="font-size:18px">玄関で確認が必要です（${state.alerts.length}件）</div>
-      <button class="btn" style="margin-top:10px" onclick="act('go','S10')">お帰りタイムラインを開く</button></div>`:''}
+      <button class="btn" style="margin-top:10px" onclick="act('go','S10')">おむかえタイムラインを開く</button></div>`:''}
     ${(()=>{const n=Object.values(state.proxies).flat().filter(p=>!pxValid(p)).length;
       return n?`<div class="arrsec" style="margin-bottom:16px;background:#FFF9EA;border-color:#F0DCA8">
         <div class="hd" style="color:var(--am-tx)">${ic('users',19)}確認が必要な代理人が${n}件あります</div>
         <button class="btn g" onclick="act('go','S18')">園児一覧で確認する</button></div>`:'';})()}
     ${state.children.filter(c=>c.st==='arrived').length?`<div class="arrsec" style="margin-bottom:16px">
       <div class="hd">${ic('check',19)}お迎えの方が到着しています（${state.children.filter(c=>c.st==='arrived').length}名）</div>
-      <button class="btn" onclick="act('go','S10')">お帰りタイムラインを開く</button></div>`:''}
+      <button class="btn" onclick="act('go','S10')">おむかえタイムラインを開く</button></div>`:''}
     <div class="grid3">
       <div class="stat"><b>${yet}</b><small>未降園の園児</small></div>
       <div class="stat"><b style="color:var(--am-tx)">${soon}</b><small>まもなく到着</small></div>
       <div class="stat"><b style="color:var(--rd-tx)">${late}</b><small>お迎え時間を超過</small></div></div>
     <div class="sec">よく使う画面</div>
     <div class="grid2">
-      ${[['S10','お帰りタイムライン','夕方はこの画面を開いたままに','clock']]
+      ${[['S10','おむかえタイムライン','夕方はこの画面を開いたままに','clock']]
         .concat([['S15','職員用タイムライン','未確認 '+myUnread()+'件','chat'],
          ['S17','代理入力','電話で受けた連絡を登録','phone']])
        .map(([id,t,s,i])=>`<button class="tile" onclick="act('go','${id}')"><span style="color:var(--o)">${ic(i,26)}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>
@@ -1797,7 +1797,7 @@ SCR.S10=()=>{
                 dzno:all.filter(c=>dzOn()&&!dzAns(c)&&!isAbsent(c)&&c.st!=='released').length,dzcannot:all.filter(c=>(dzAns(c)||{}).ans==='cannot').length};
   const right=`<button class="hpill ${state.s10cls?'solid':''}" onclick="act('s10menu')">${ic('filter',18)}${state.s10cls?state.s10cls+'のみ':'クラスで絞り込み'}</button>
     <span class="pill green" style="padding:9px 13px">${ic('clock',14)}自動更新中</span>`;
-  return thead('お帰りタイムライン','clock',md(now())+'（'+wd(now())+'）'+curSchool().name,right)
+  return thead('おむかえタイムライン','clock',md(now())+'（'+wd(now())+'）'+curSchool().name,right)
    +(state.s10menu?`<div class="tabs" style="padding-bottom:8px"><span class="tiny muted" style="align-self:center;margin-right:4px">クラス：</span>
        <button class="tab ${!state.s10cls?'on':''}" onclick="act('s10cls','')">すべてのクラス</button>
        ${classes.map(cl=>`<button class="tab ${state.s10cls===cl?'on':''}" onclick="act('s10cls','${cl}')">${cl}</button>`).join('')}</div>`:'')
@@ -1907,7 +1907,7 @@ function cardRow(c){
 
 SCR.S11=()=>{
   const c=child(state.childId),s=stat(c),t=countText(c),ps=proxiesOf(c.id);
-  return thead('園児詳細','users','',`<button class="hpill" onclick="act('go','S10')">${ic('back',18)}お帰りタイムライン</button>`)
+  return thead('園児詳細','users','',`<button class="hpill" onclick="act('go','S10')">${ic('back',18)}おむかえタイムライン</button>`)
   +`<div class="tbody">
     <div class="card kidhead" style="padding:20px;display:flex;gap:18px;align-items:center">
       ${face(c,72)}
@@ -2225,7 +2225,7 @@ SCR.S20=()=>thead('園情報管理','school',curSchool().name,`<button class="hp
       <span style="flex:1">時刻を24時間表示にする<small style="display:block;color:#9A8C81;font-size:11.5px;margin-top:2px">オフのときは AM・PM で表示します</small></span>
       <button class="sw ${state.clock24?'on':''}" role="switch" aria-checked="${!!state.clock24}" aria-label="時刻を24時間表示にする" onclick="act('clock24')"><span></span></button></div>
   </div>
-  <div class="sec">お帰りタイムラインの色分け条件</div>
+  <div class="sec">おむかえタイムラインの色分け条件</div>
   <div class="card" style="padding:18px">
     <div class="tiny muted" style="margin-bottom:10px">お迎え予定時刻までの残り時間に応じて、園児カードの色が変わります。</div>
     <label class="fieldl" style="margin-top:0">黄（まもなく到着）に切り替える　お迎え予定の何分前から</label>
@@ -2727,7 +2727,7 @@ function qrHTML(text){
 SCR.S28=()=>{
   const c=child(state.camChild)||state.children[0];
   const p=proxiesOf(c.id).find(x=>x.id===c.verified)||proxiesOf(c.id)[0];
-  return thead('受付写真の確認','idcard',c.name+c.sfx+'（'+c.cls+'）',`<button class="hpill" onclick="act('go','S10')">${ic('back',18)}お帰りタイムライン</button>`)
+  return thead('受付写真の確認','idcard',c.name+c.sfx+'（'+c.cls+'）',`<button class="hpill" onclick="act('go','S10')">${ic('back',18)}おむかえタイムライン</button>`)
   +`<div class="tbody"><div class="grid2" style="align-items:start">
     <div class="card" style="padding:18px">
       <div class="shotbox">${c.shot?`<img src="${c.shot}" alt="">`:`<div style="display:grid;place-items:center;height:100%;color:#A6988C;font-size:13px;text-align:center;padding:20px">受付の写真は保存していません。<br>登録写真と目の前の方を見比べて確認してください。</div>`}</div>
