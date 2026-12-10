@@ -1490,7 +1490,7 @@ const medGrid=m=>`<dl class="medgrid">
   ${(m.how||[]).length?`<dt>飲ませ方</dt><dd class="medhowv">${m.how.map(v=>`<span class="medtag">${esc(v)}</span>`).join('')}</dd>`:''}
   ${m.note?`<dt>注意すること</dt><dd>${esc(m.note)}</dd>`:''}</dl>`;
 const medStatus=g=>g?`<span class="pill green"><span>飲ませました</span> <span>${hm(g.at)}</span><span>（${esc(g.by)}）</span></span>`:`<span class="pill amber">まだ飲ませていません</span>`;
-const BM=['なし','ふつう','やわらかい','かたい','下痢'],EAT=['全部','ほとんど','半分','少し','食べていない'],MOOD=['良好','ふつう','少し不調'];
+const BM=['なし','ふつう','やわらかい','かたい','下痢'],EAT=['全部','ほとんど','半分','少し','食べていない'],MOOD=['良好','ふつう','少し不調','不調'];
 const opts=(arr,sel)=>arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${v}</option>`).join('');
 function fixOpts(root){if(root&&root.querySelectorAll)root.querySelectorAll('option:not([value])').forEach(o=>o.setAttribute('value',o.textContent));}
 function normEntry(e){if(!e)return null;
