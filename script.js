@@ -3275,7 +3275,8 @@ function entityMap(){
   const put=(k,o,fields)=>{const c=Object.assign({},o);delete c.desc;
     (fields||[]).forEach(f=>{if(c[f]){m['ph/'+k.replace('/','-')+'-'+f]={v:c[f]};c[f]='@ph';}});m[k]=c;};
   state.children.forEach(c=>put('children/'+c.id,c,['src','shot']));
-   Object.entries(state.proxies).forEach(([fk,list])=>list.forEach((p,i)=>{const o=Object.assign({},p,{_fk:fk,_i:i});delete o.src;delete o.descV;put('proxies/'+p.id,o);}));
+  Object.entries(state.proxies)
+  Object.entries(state.proxies).forEach(([fk,list])=>list.forEach((p,i)=>{const o=Object.assign({},p,{_fk:fk,_i:i});delete o.src;delete o.descV;put('proxies/'+p.id,o);}));
   state.posts.forEach(x=>put('posts/'+x.id,x));
   state.records.forEach(x=>put('records/'+x.id,x,['shot']));
   state.alerts.forEach(x=>put('alerts/'+x.id,x,['shot']));
