@@ -126,6 +126,31 @@ function liveSay(m){if(m!==state.liveMsg){state.liveMsg=m;const el=document.getE
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
 const descCache=new Map();
 
+// ===== 代理人の登録写真は、このブラウザの中だけに保存する（Firebaseには送らない） =====
+let PXPH_LAST={},PXPH_KEYSEEN='';
+const PXPH_KEY=()=>'okaeri:pxphoto:'+((typeof state!=='undefined'&&state&&state.schoolId)||'');
+function pxPhotoLoad(){try{const o=JSON.parse(localStorage.getItem(PXPH_KEY())||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+function pxPhotoApply(){
+  const key=PXPH_KEY();if(PXPH_KEYSEEN!==key){PXPH_KEYSEEN=key;PXPH_LAST={};}
+  const st=pxPhotoLoad(),last={};
+  Object.values(state.proxies||{}).forEach(l=>l.forEach(p=>{const s=st[p.id]||'';last[p.id]=s;
+    if(s){if(p.src!==s){p.src=s;p.desc=descCache.get(DESC_V+s)||null;p.descV=p.desc?DESC_V:0;}}
+    else if(p.src&&p.src===PXPH_LAST[p.id]){p.src='';p.desc=null;p.descV=0;}}));
+  PXPH_LAST=last;
+}
+function pxPhotoPersist(){
+  const key=PXPH_KEY();if(PXPH_KEYSEEN!==key){PXPH_KEYSEEN=key;PXPH_LAST={};}
+  const cur={};Object.values(state.proxies||{}).forEach(l=>l.forEach(p=>{cur[p.id]=p.src||'';}));
+  const chg=Object.keys(cur).filter(id=>cur[id]!==(PXPH_LAST[id]||''));
+  const gone=Object.keys(PXPH_LAST).filter(id=>PXPH_LAST[id]&&!(id in cur));
+  if(!chg.length&&!gone.length)return;
+  const st=pxPhotoLoad();
+  chg.forEach(id=>{if(cur[id])st[id]=cur[id];else delete st[id];});gone.forEach(id=>delete st[id]);
+  try{localStorage.setItem(key,JSON.stringify(st));}catch(e){toast('この端末に写真を保存できませんでした（容量不足）');}
+  PXPH_LAST=cur;
+}
+try{window.addEventListener('storage',e=>{if(e.key&&e.key===PXPH_KEY()){try{pxPhotoApply();render();}catch(x){logErr('写真の読み込み',x);}}});}catch(e){}
+
 let demoStream=null;
 function demoCamStart(){
   if(demoStream)return;
@@ -3250,8 +3275,7 @@ function entityMap(){
   const put=(k,o,fields)=>{const c=Object.assign({},o);delete c.desc;
     (fields||[]).forEach(f=>{if(c[f]){m['ph/'+k.replace('/','-')+'-'+f]={v:c[f]};c[f]='@ph';}});m[k]=c;};
   state.children.forEach(c=>put('children/'+c.id,c,['src','shot']));
-  Object.entries(state.cards||{}).forEach(([fk,c])=>put('cards/'+fk,c));
-  Object.entries(state.proxies).forEach(([fk,list])=>list.forEach((p,i)=>put('proxies/'+p.id,Object.assign({},p,{_fk:fk,_i:i}),['src'])));
+   Object.entries(state.proxies).forEach(([fk,list])=>list.forEach((p,i)=>{const o=Object.assign({},p,{_fk:fk,_i:i});delete o.src;put('proxies/'+p.id,o);}));
   state.posts.forEach(x=>put('posts/'+x.id,x));
   state.records.forEach(x=>put('records/'+x.id,x,['shot']));
   state.alerts.forEach(x=>put('alerts/'+x.id,x,['shot']));
@@ -3275,7 +3299,7 @@ function applyMap(M){
   const cd={};Object.keys(M).filter(k=>k.startsWith('cards/')).forEach(k=>cd[k.slice(6)]=M[k]);if(Object.keys(cd).length)state.cards=cd;
   const px={};vals('proxies').sort((a,b)=>a._i-b._i).forEach(p=>{const fk=p._fk;delete p._fk;delete p._i;
     p.desc=p.src?(descCache.get(DESC_V+p.src)||null):null;p.descV=p.desc?DESC_V:0;(px[fk]=px[fk]||[]).push(p);});
-  state.proxies=px;
+  state.proxies=px;pxPhotoApply();
   state.posts=vals('posts').sort((a,b)=>a.t-b.t);
   state.records=vals('records').sort((a,b)=>a.t-b.t);
   state.alerts=vals('alerts').sort((a,b)=>b.t-a.t);
@@ -3348,7 +3372,7 @@ function arrOp(arr,op){
   if(op.rmid){const i=arr.findIndex(x=>x&&x.id===op.rmid);if(i>=0)arr.splice(i,1);}
 }
 function jsonMap(){const m=entityMap(),j={};for(const k in m)j[k]=JSON.stringify(m[k]);return j;}
-function syncOut(){if(Sync.applying)return;clearTimeout(Sync.timer);Sync.timer=setTimeout(flushOut,200);}
+function syncOut(){if(Sync.applying)return;try{pxPhotoPersist();}catch(e){logErr('写真の保存',e);}clearTimeout(Sync.timer);Sync.timer=setTimeout(flushOut,200);}
 function pendingKeys(){const cur=jsonMap(),ks=Object.keys(cur).filter(k=>Sync.sent[k]!==cur[k]);
   Object.keys(Sync.sent).forEach(k=>{if(!(k in cur))ks.push(k);});return ks;}
 function reconnect(){
@@ -3526,6 +3550,7 @@ function switchSchool(id){
   Sync.sent={};startSync();
 }
 function startSync(){
+    try{pxPhotoApply();}catch(e){logErr('写真の読み込み',e);}
   let cfg=null;try{cfg=JSON.parse(localStorage.getItem(FB_KEY)||'null');}catch(e){}
   if(cfg&&cfg.apiKey&&cfg.email){fbStart(cfg).catch(()=>{Sync.status='error';Sync.err='Firebaseに接続できませんでした';render();});}
   else localStart();
