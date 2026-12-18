@@ -1358,7 +1358,7 @@ SCR.S03=()=>{
         <b>${m}<i>分</i></b><small>${sel.dir==='late'?'遅れます':'早く着きます'}</small></button>`).join('')}</div>
       <div class="tipbox">${ic('bulb',20,'#D6A94E')}<div>選択された内容は、施設の先生にすぐ共有されます。<br>いつもご協力ありがとうございます。</div></div>
       <button class="rowbtn" onclick="act('focusCustom')">${ic('pencil',20,'#B69C7E')}その他の時間を入力する<span class="chev" style="color:#C9BAAE">${ic('chev',18)}</span></button>
-      <input class="inp" id="custom" aria-label="お迎えの時刻" type="time" value="${sel.custom}" onchange="act('custom',this.value)" style="margin-top:10px;${sel.custom||state.showCustom?'':'display:none'}">
+      <input class="inp" id="custom" aria-label="お迎えの時刻" type="time" step="600" value="${sel.custom}" onchange="act('custom',this.value)" style="margin-top:10px;${sel.custom||state.showCustom?'':'display:none'}">
     </div>`:''}
     ${newAt&&sel.open&&sel.dirChosen?`<div class="tipbox" style="background:#FFF;box-shadow:0 1px 3px rgba(150,110,70,.09)">${ic('check',20,'#5FBF8B')}
       <div>変更後のお迎え予定：<b style="font-size:15px;color:var(--o-d)">${hm(newAt)}</b>（現在 ${hm(c.pickupAt)}）</div></div>`:''}
@@ -2898,7 +2898,7 @@ function actCore(name,arg){
     case 'chgOpen': Object.assign(state.sel,{open:true,dirChosen:false,min:null,custom:''});state.showCustom=false;break;
     case 'chgClose': Object.assign(state.sel,{open:false,dirChosen:false,min:null,custom:''});state.showCustom=false;state.sendErr=false;break;
     case 'min': state.sel.min=(state.sel.min===arg?null:arg);state.sel.custom='';break;
-    case 'custom': state.sel.custom=arg;state.sel.min=null;break;
+    case 'custom':{const [h,m]=String(arg||'').split(':').map(Number);if(Number.isFinite(h)&&Number.isFinite(m)){const t=Math.min(1430,Math.round((h*60+m)/10)*10);state.sel.custom=pad(Math.floor(t/60))+':'+pad(t%60);}else state.sel.custom='';state.sel.min=null;break;}
     case 'focusCustom': state.showCustom=true;break;
     case 'pc': if(state.role==='parent'&&state.pfamKey&&child(arg)&&(child(arg).fam||arg)!==state.pfamKey)return;
       state.pc=arg;state.pkids=null;state.sel.min=null;state.sel.custom='';if(state.screen==='S06')markParentSeen();break;
