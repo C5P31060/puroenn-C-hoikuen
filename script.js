@@ -1,4 +1,13 @@
 
+const DEFAULT_FIREBASE_CONFIG={
+  apiKey: "AIzaSyDPO4BTfkJ7vywrX4egOHBAxUZE9Agc8zg",
+  authDomain: "c-hoikuenn.firebaseapp.com",
+  projectId: "c-hoikuenn",
+  storageBucket: "c-hoikuenn.firebasestorage.app",
+  messagingSenderId: "143717757533",
+  appId: "1:143717757533:web:2af16d05d233c13ccd93b4",
+  measurementId: "G-NTHEWZKLQE"
+};
 const ICON={
 chat:'<path d="M4.5 6.6A2.6 2.6 0 017 4h10a2.6 2.6 0 012.6 2.6v5.8A2.6 2.6 0 0117 15H9.6L6 18.3V15a1.5 1.5 0 01-1.5-1.5z"/>',
 book:'<path d="M6 3.8h10a1.6 1.6 0 011.6 1.6v14.8H7.6A1.6 1.6 0 016 18.6z"/><path d="M9 8h6M9 11.5h6"/>',
@@ -1000,7 +1009,7 @@ function drawOverlay(){
       ${Sync.email?`<span class="tiny muted">${esc(Sync.email)}</span>`:''}
       ${Sync.err?`<span class="tiny" style="color:var(--rd-tx)">${esc(Sync.err)}</span>`:''}</div>
     <label class="fieldl">firebaseConfig</label>
-    <textarea class="inp" id="fbCfg" rows="5" style="font-family:var(--mono);font-size:12px" placeholder='const firebaseConfig = { apiKey: "…", authDomain: "…", projectId: "…", appId: "…" };'>${saved?esc(Object.entries(saved).filter(([k])=>k!=='email').map(([k,v])=>k+': "'+v+'"').join(',\n')):''}</textarea>
+    <textarea class="inp" id="fbCfg" rows="5" style="font-family:var(--mono);font-size:12px" placeholder='const firebaseConfig = { apiKey: "…", authDomain: "…", projectId: "…", appId: "…" };'>${esc(Object.entries(saved||DEFAULT_FIREBASE_CONFIG).filter(([k])=>k!=='email').map(([k,v])=>k+': "'+v+'"').join(',\n'))}</textarea>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div><label class="fieldl">メールアドレス</label><input class="inp" id="fbEmail" type="email" autocapitalize="off" value="${esc(saved&&saved.email||'')}"></div>
       <div><label class="fieldl">パスワード</label><input class="inp" id="fbPw" type="password"></div></div>
@@ -2785,7 +2794,7 @@ function loginFailed(msg){LOGIN.fails++;state.loginPw='';
   if(LOGIN.fails>=5){LOGIN.until=Date.now()+30000;LOGIN.fails=0;state.loginErr='ログインに5回続けて失敗しました。30秒ほど待ってからお試しください。';}
   else state.loginErr=msg;}
 const fbCfg=()=>{const d=dataset().firebase;if(d&&d.apiKey)return Object.assign({},d);
-  try{const c=JSON.parse(localStorage.getItem(FB_KEY)||'null');return c&&c.apiKey?c:null;}catch(e){return null;}};
+  try{const c=JSON.parse(localStorage.getItem(FB_KEY)||'null');return c&&c.apiKey?c:Object.assign({},DEFAULT_FIREBASE_CONFIG);}catch(e){return Object.assign({},DEFAULT_FIREBASE_CONFIG);}};
 const prodAuth=()=>isProd()&&!!fbCfg();
 function fbLogin(email,pw){
   if(!email){state.loginErr='メールアドレスを入力してください。';render();return;}
@@ -3284,6 +3293,7 @@ function entityMap(){
   (state.logs||[]).forEach(x=>put('logs/'+x.id,x));
   state.absences.forEach(x=>put('absences/'+x.id,x));
   Object.entries(state.diary).forEach(([cid,list])=>put('diary/'+cid,{cid,list}));
+  Object.entries(state.cards||{}).forEach(([fk,c])=>put('cards/'+fk,c));
   put('meta/settings',{thr:state.thr,cam:state.cam,offset:state.offset,clock24:state.clock24,dsVer:dataset()._ver,day:state.day||''});
   put('meta/stats',{stats:state.stats});
   put('meta/disaster',state.disaster||{id:''});
@@ -3552,7 +3562,8 @@ function switchSchool(id){
 }
 function startSync(){
     try{pxPhotoApply();}catch(e){logErr('写真の読み込み',e);}
-  let cfg=null;try{cfg=JSON.parse(localStorage.getItem(FB_KEY)||'null');}catch(e){}
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(FB_KEY)||'null');}catch(e){}
+  const cfg=Object.assign(fbCfg(),saved&&saved.email?{email:saved.email}:{});
   if(cfg&&cfg.apiKey&&cfg.email){fbStart(cfg).catch(()=>{Sync.status='error';Sync.err='Firebaseに接続できませんでした';render();});}
   else localStart();
 }
