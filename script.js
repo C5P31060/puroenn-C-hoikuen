@@ -530,7 +530,7 @@ function freshSession(){
     ag:{cls:'',q:'',cid:'c1'},s10cls:'',s10menu:false,newIds:[],dnew:false,showAuto:false,showAutoN:false,camq:'',camcls:'',dcls:'',dq:'',diaryChild:'',schoolId:'',focusId:'',absMulti:false,
     loginId:'',loginPw:'',settings:{pickup:true,diary:true,news:true},
     shot:'',camChild:'',camProxy:'',camKids:[],camErr:'',camStep:'pick',camResult:null,camFails:0,faceReady:false,pxWarn:'',
-    sel:{proxy:null,dir:'late',min:null,custom:'',proxyName:'',open:false,dirChosen:false},pc:'c1',pkids:null,lastChanged:[],
+   sel:{proxy:null,dir:'late',min:null,custom:'',customH:'',customM:'',proxyName:'',open:false,dirChosen:false},pc:'c1',pkids:null,lastChanged:[],
     toast:null,modal:null,childId:'c1',pxPhoto:false,pxSrc:'',loginErr:'',sendErr:false,drawer:false,hbar:false,hbarHidden:false};
 }
 function reset(sid,off){const id=sid||(state&&state.schoolId)||dataset().defaultSchool;
@@ -1317,6 +1317,7 @@ SCR.S02=()=>{
 
 SCR.S03=()=>{
   const c=pchild(),sel=state.sel,newAt=calcNew();
+  const [ch,cm]=sel.custom?sel.custom.split(':'):(sel.min?['','']:[sel.customH||'',sel.customM||'']);
   const sibs=pfam().filter(k=>k.st==='waiting');
   const tg=state.pkids||sibs.map(k=>k.id);
   const deco=`<svg class="deco" width="150" height="86" style="right:-4px;top:6px" viewBox="0 0 150 86" fill="none">
@@ -1358,7 +1359,16 @@ SCR.S03=()=>{
         <b>${m}<i>分</i></b><small>${sel.dir==='late'?'遅れます':'早く着きます'}</small></button>`).join('')}</div>
       <div class="tipbox">${ic('bulb',20,'#D6A94E')}<div>選択された内容は、施設の先生にすぐ共有されます。<br>いつもご協力ありがとうございます。</div></div>
       <button class="rowbtn" onclick="act('focusCustom')">${ic('pencil',20,'#B69C7E')}その他の時間を入力する<span class="chev" style="color:#C9BAAE">${ic('chev',18)}</span></button>
-      <input class="inp" id="custom" aria-label="お迎えの時刻" type="time" step="600" value="${sel.custom}" onchange="act('custom',this.value)" style="margin-top:10px;${sel.custom||state.showCustom?'':'display:none'}">
+      <div id="customTime" style="display:${sel.custom||state.showCustom?'flex':'none'};gap:10px;margin-top:10px">
+  <select class="inp" id="customH" aria-label="お迎えの時" onchange="act('customPart','h:'+this.value)" style="flex:1;min-width:0">
+    <option value="" ${ch===''?'selected':''}>時</option>
+    ${Array.from({length:5},(_,i)=>i+16).map(h=>`<option value="${pad(h)}" ${ch===pad(h)?'selected':''}>PM${h-12}時</option>`).join('')}
+  </select>
+  <select class="inp" id="customM" aria-label="お迎えの分" onchange="act('customPart','m:'+this.value)" style="flex:1;min-width:0">
+    <option value="" ${cm===''?'selected':''}>分</option>
+    ${[0,10,20,30,40,50].map(m=>`<option value="${pad(m)}" ${cm===pad(m)?'selected':''}>${pad(m)}分</option>`).join('')}
+  </select>
+</div>
     </div>`:''}
     ${newAt&&sel.open&&sel.dirChosen?`<div class="tipbox" style="background:#FFF;box-shadow:0 1px 3px rgba(150,110,70,.09)">${ic('check',20,'#5FBF8B')}
       <div>変更後のお迎え予定：<b style="font-size:15px;color:var(--o-d)">${hm(newAt)}</b>（現在 ${hm(c.pickupAt)}）</div></div>`:''}
@@ -2899,7 +2909,8 @@ function actCore(name,arg){
     case 'chgClose': Object.assign(state.sel,{open:false,dirChosen:false,min:null,custom:''});state.showCustom=false;state.sendErr=false;break;
     case 'min': state.sel.min=(state.sel.min===arg?null:arg);state.sel.custom='';break;
     case 'custom':{const [h,m]=String(arg||'').split(':').map(Number);if(Number.isFinite(h)&&Number.isFinite(m)){const t=Math.min(1430,Math.round((h*60+m)/10)*10);state.sel.custom=pad(Math.floor(t/60))+':'+pad(t%60);}else state.sel.custom='';state.sel.min=null;break;}
-    case 'focusCustom': state.showCustom=true;break;
+    case 'customPart':{const [part,val]=String(arg||'').split(':');if(part==='h')state.sel.customH=val||'';if(part==='m')state.sel.customM=val||'';state.sel.custom=state.sel.customH&&state.sel.customM?state.sel.customH+':'+state.sel.customM:'';if(state.sel.custom)state.sel.min=null;break;}
+    case 'focusCustom': if(!state.sel.custom){state.sel.customH='';state.sel.customM='';}state.showCustom=true;break;
     case 'pc': if(state.role==='parent'&&state.pfamKey&&child(arg)&&(child(arg).fam||arg)!==state.pfamKey)return;
       state.pc=arg;state.pkids=null;state.sel.min=null;state.sel.custom='';if(state.screen==='S06')markParentSeen();break;
     case 'pkid':{const sibs=pfam().filter(k=>k.st==='waiting').map(k=>k.id);
