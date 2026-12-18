@@ -588,7 +588,7 @@ function countText(c){
   return{big:Math.max(0,Math.ceil(d)),sub:hm(c.pickupAt)+'に到着予定',pre:'あと'};
 }
 
-const TITLES={S01:'ログイン',S02:'保護者ホーム',S03:'お迎え連絡',S04:'お迎え変更完了',S05:'欠席・遅刻連絡',S06:'連絡帳',
+const TITLES={S01:'ログイン',S02:'保護者ホーム',S03:'お迎え連絡',S04:'お迎え変更完了',S05:'欠席・遅刻・早退の連絡',S06:'連絡帳',
  S07:'代理人管理（保護者）',S08:'受付用QRコード',S09:'園側ホーム',S10:'おむかえタイムライン',S11:'園児詳細',S12:'代理人リスト・照合',
  S13:'照合結果',S14:'引き渡し完了',S15:'職員用タイムライン',S16:'メモ入力',S17:'代理入力',S18:'園児・代理人情報管理',
  S19:'管理者ダッシュボード',S20:'園情報管理',S21:'お知らせ（保護者）',S22:'メニュー（保護者）',
@@ -1159,7 +1159,7 @@ function toast(t){state.toast=t;state.toastDemo=DEMO_ACTS.includes(ACT_NOW);draw
 function phoneShell(inner){
   const nav=[['S02','ホーム','home'],['S06','連絡帳','cal'],['S03','お迎え連絡','car'],['S21','お知らせ','mail'],['S22','メニュー','menu']];
   const nb={S06:parentNewReplies(),S21:myNotices().filter(n=>!n.read&&n.kind!=='お迎え連絡'&&n.kind!=='登園').length};
-  const sideNav=nav.concat([['S05','欠席・遅刻の連絡','cal'],['S07','代理人の登録','users'],['S08','受付用QRコード','idcard']]);
+  const sideNav=nav.concat([['S05','欠席・遅刻・早退連絡','cal'],['S07','代理人の登録','users'],['S08','受付用QRコード','idcard']]);
   const dzNeed=dzOn()&&state.screen!=='S02'&&!pfam().some(dzAns);
   return `${offlineBar()}${dzNeed?`<button class="dzstrip" onclick="act('go','S02')">${ic('bell',18,'#fff')}【緊急】お迎えの確認：ここを押して回答してください</button>`:''}<div class="pcols">
   <aside class="pside">
@@ -1301,7 +1301,7 @@ SCR.S02=()=>{
     <div class="leadline" style="margin:22px 0 12px">今日はどうしますか？</div>
     <button class="cta" onclick="act('go','S03')">${ic('car',24)}お迎えの状況を知らせる</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:12px">
-      ${[['S05','欠席・遅刻の連絡','通院・お休みの申請','cal'],['S06','連絡帳',parentNewReplies()?'園から新しい返信があります':'体調・様子の記入','book'],
+      ${[['S05','欠席・遅刻・早退の連絡','通院・お休みの申請','cal'],['S06','連絡帳',parentNewReplies()?'園から新しい返信があります':'体調・様子の記入','book'],
          ['S07','代理人の登録',proxiesOf(state.pc).length+'人を登録中','users'],['S08','受付用QRコード','玄関のタブレットにかざす','idcard']]
         .map(([id,t,s,i])=>`<button class="tile" onclick="act('go','${id}')"><span style="color:var(--o)">${ic(i,24)}</span><b>${t}</b><small>${s}</small></button>`).join('')}
     </div></div><div>
@@ -1395,11 +1395,11 @@ SCR.S04=()=>{
 
 SCR.S05=()=>{
   const today=new Date(now()).toISOString().slice(0,10);
-  return `${phead('欠席・遅刻の連絡','S02')}<div class="pbody">
+  return `${phead('欠席・遅刻・早退連絡','S02')}<div class="pbody">
     ${kidSwitch()}
     <div class="tiny muted">${pchild().name}${pchild().sfx}（${pchild().cls}）の連絡</div>
     <label class="fieldl" style="margin-top:10px">連絡の種類</label>
-    <select class="inp" id="abType"><option>欠席</option><option>遅刻（登園が遅れます）</option><option>通院のため一時外出</option><option>長期のお休み</option></select>
+  <select class="inp" id="abType"><option>欠席</option><option>遅刻（登園が遅れます）</option><option value="早退">早退（何時に早退するかは「園に伝えること」に書いてください）</option><option>通院のため一時外出</option><option>長期のお休み</option></select>
     <label class="fieldl">対象の日</label>
     <div class="bigchoice" style="grid-template-columns:1fr 1fr;gap:10px">
       <button class="late ${state.absMulti?'':'on'}" style="padding:12px 8px;font-size:14px" onclick="act('absMulti',0)">1日だけ</button>
@@ -1410,7 +1410,7 @@ SCR.S05=()=>{
         <div><label class="fieldl" style="margin-top:0">終了日</label><input class="inp" id="abTo" type="date" value="${today}" min="${today}"></div></div>
       <div class="tiny muted" style="margin-top:7px">長期のお休みは、開始日と終了日をまとめて連絡できます。土日祝は園の休園日として扱われます。</div>`
       :`<input class="inp" id="abDate" type="date" value="${today}" min="${today}" aria-label="対象の日" style="margin-top:10px">`}
-    <label class="fieldl">園に伝えること</label><textarea class="inp" id="abTxt" rows="3" placeholder="例）朝から熱があるため受診します。"></textarea>
+    <label class="fieldl">園に伝えること</label><textarea class="inp" id="abTxt" rows="3" placeholder="例）朝から熱があるため受診します。/ 15時に早退します。"></textarea>
     <div style="margin-top:16px"><button class="cta" onclick="act('submitAbsence')">連絡を送信する</button></div>
     <div class="sec">送信した連絡</div>
     ${state.absences.length?state.absences.map(a=>`<div class="card" style="padding:14px 16px;margin-bottom:9px">
@@ -2118,7 +2118,7 @@ SCR.S17=()=>{
       <button class="tab ${!state.ag.cls?'on':''}" onclick="act('agCls','')">すべて</button>
       ${classes.map(cl=>`<button class="tab ${state.ag.cls===cl?'on':''}" onclick="act('agCls','${cl}')">${cl}</button>`).join('')}</div>
     <div class="compbox" style="margin-bottom:10px">${ic('search',18,'#BCADA1')}
-      <input id="agSearch" value="${esc(state.ag.q)}" placeholder="園児の名前で検索（例：やまと）" oninput="if(!event.isComposing)act('agq',this.value)" oncompositionend="act('agq',this.value)"></div>
+    <input id="agSearch" value="${esc(state.ag.q)}" placeholder="園児の名前で検索（例：やまと）" oninput="act('agq',this.value)"> </div>
     <div id="agList" style="max-height:220px;overflow-y:auto;display:grid;gap:7px">${agListHTML()}</div>
     <label class="fieldl">連絡の種類</label>
     <select class="inp" id="agType"><option value="late">お迎えが遅くなる</option><option value="early">お迎えが早くなる</option>
@@ -2929,7 +2929,8 @@ function actCore(name,arg){
     case 'lateWhy': state.lateReason=state.lateReason===arg?'':arg;drawOverlay();return;
     case 'absMulti': state.absMulti=!!arg;break;
     case 'submitAbsence':{const t=plain(document.getElementById('abType').value),x=plain(document.getElementById('abTxt').value);
-      let d;
+    if(t==='早退'&&!x){toast('何時に早退するか「園に伝えること」に書いてください');break;}
+   let d;
       if(state.absMulti){const f=document.getElementById('abFrom').value,to=document.getElementById('abTo').value;
         if(!f||!to){toast('開始日と終了日を選んでください');break;}
         if(f<today()){toast('開始日は今日以降の日付にしてください');break;}
